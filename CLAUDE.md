@@ -11,3 +11,9 @@ Deferred `policy_revision` fact triggers evaluate the final commit state. CI res
 ## Know-how (2026-09-09, exact-head `e1c588f` verified)
 - Draft PRs cannot merge through the API (`Pull Request is still a draft`): run `gh pr ready <n>` first, re-confirm CLEAN/MERGEABLE plus exact-head verify GREEN, then `gh pr merge <n> --merge`. Never delete stacked branches on merge; successors restack with ordinary non-force merge commits.
 - Local Vitest defaults to a 5s per-test timeout and flakes on slow executors (full `App` workflow tests exceed it under load while CI verify stays GREEN). Use `npx vitest run --testTimeout=60000` for the local full-suite signal; do not retune production or timeouts to mask executor slowness. CI `verify` on the exact head remains the authoritative verdict.
+
+## GitHub CLI check polling
+
+- Do not run `gh run watch` or `gh pr checks --watch` concurrently across agents, shells, or repositories. If a long-running watcher is necessary, serialize it: only one active watcher for the shared GitHub account.
+- Prefer spaced one-shot `gh pr checks` or `gh run view` calls. Coordinate polling ownership, avoid tight retry loops, and never report an in-progress check as passed.
+- Concurrent watcher traffic can trigger GitHub HTTP 403/secondary rate limits. Stop duplicate watchers, respect `Retry-After` or rate-limit reset and back off before retrying; distinguish rate limiting from authorization failure. Do not log out, rotate credentials, or re-authenticate merely because a poll returned 403.
